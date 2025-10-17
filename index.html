@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Markdown 转换器</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="container">
+        <h1>Markdown 文件转换器</h1>
+        
+        <div class="intro">
+            <p>本工具可以将包含 Markdown 文件的 ZIP 压缩包转换为多种格式（PDF、Word、HTML）。</p>
+            <div class="format-info">
+                <h3>支持的格式：</h3>
+                <ul>
+                    <li><strong>输入：</strong>包含 .md 文件的 ZIP 压缩包</li>
+                    <li><strong>输出：</strong>PDF 文档、Word 文档 (.docx)、HTML 文件</li>
+                </ul>
+                <p><strong>使用说明：</strong>上传包含 Markdown 文件的 ZIP 压缩包，系统将自动提取并转换为三种格式。</p>
+            </div>
+        </div>
+
+        <form id="uploadForm" enctype="multipart/form-data">
+            <div class="upload-area">
+                <input type="file" id="fileInput" name="file" accept=".zip" required>
+                <label for="fileInput" class="file-label">
+                    <span id="fileName">选择 ZIP 文件</span>
+                </label>
+                <button type="submit" id="convertButton">上传并转换</button>
+                <div id="loading" class="loading" style="display: none;">
+                    <div class="spinner"></div>
+                    <span>转换中...</span>
+                </div>
+            </div>
+        </form>
+
+        <div id="result" class="result"></div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const form = document.getElementById('uploadForm');
+            const fileInput = document.getElementById('fileInput');
+            const fileName = document.getElementById('fileName');
+            const convertButton = document.getElementById('convertButton');
+            const loading = document.getElementById('loading');
+            const result = document.getElementById('result');
+
+            // 显示选中的文件名
+            fileInput.addEventListener('change', (e) => {
+                if (e.target.files && e.target.files[0]) {
+                    fileName.textContent = e.target.files[0].name;
+                } else {
+                    fileName.textContent = '选择 ZIP 文件';
+                }
+            });
+
+            form.onsubmit = async (e) => {
+                e.preventDefault();
+                
+                // 重置结果区域
+                result.innerHTML = '';
+                result.className = 'result';
+                
+                // 显示加载状态
+                convertButton.disabled = true;
+                loading.style.display = 'flex';
+                
+                try {
+                    const formData = new FormData(e.target);
+                    const response = await fetch('/convert', {
+                        method: 'POST',
+                        body: formData
+                    });
+                    
+                    const data = await response.json();
+                    
+                    // 隐藏加载状态
+                    convertButton.disabled = false;
+                    loading.style.display = 'none';
+                    
+                    if (data.success) {
+                        // 显示成功信息和下载链接
+                        result.className = 'result success';
+                        result.innerHTML = `
+                            <h3>${data.message}</h3>
+                            <div class="download-links">
+                                ${data.downloadLinks}
+                            </div>
+                        `;
+                    } else {
+                        // 显示错误信息
+                        result.className = 'result error';
+                        result.innerHTML = `
+                            <h3>转换失败</h3>
+                            <p>${data.message}</p>
+                        `;
+                    }
+                } catch (error) {
+                    // 隐藏加载状态
+                    convertButton.disabled = false;
+                    loading.style.display = 'none';
+                    
+                    // 显示网络错误信息
+                    result.className = 'result error';
+                    result.innerHTML = `
+                        <h3>请求错误</h3>
+                        <p>无法连接到服务器，请稍后重试。</p>
+                    `;
+                }
+            };
+        });
+    </script>
+</body>
+</html>
